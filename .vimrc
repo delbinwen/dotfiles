@@ -453,6 +453,16 @@ augroup vimrc-javascript
 augroup END
 
 
+" json
+" 只對 json 在存檔時用 jq 自動排版（buffer-local，不影響其他檔案類型）
+let g:ale_fixers = {'json': ['jq']}
+augroup vimrc-json
+  autocmd!
+  autocmd FileType json let b:ale_fix_on_save = 1
+  autocmd FileType json setlocal expandtab shiftwidth=2 tabstop=2 softtabstop=2
+augroup END
+
+
 " python
 " vim-python
 augroup vimrc-python
@@ -478,7 +488,8 @@ let g:jedi#smart_auto_mappings = 0
 
 " ale
 :call extend(g:ale_linters, {
-    \'python': ['flake8'], })
+    \'python': ['flake8'],
+    \'json': ['jq'], })
 
 " vim-airline
 let g:airline#extensions#virtualenv#enabled = 1
