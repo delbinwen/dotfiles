@@ -456,10 +456,39 @@ augroup END
 " json
 " 只對 json 在存檔時用 jq 自動排版（buffer-local，不影響其他檔案類型）
 let g:ale_fixers = {'json': ['jq']}
+" 用 jq 處理整個 buffer，成功（jq 結束碼 0）才取代內容並回傳 1；失敗則不動 buffer
+function! s:JsonJq(args) abort
+  let l:out = systemlist('jq ' . a:args, getline(1, '$'))
+  if v:shell_error != 0 || empty(l:out)
+    return 0
+  endif
+  let l:view = winsaveview()
+  silent! call deletebufline('%', 1, '$')
+  call setline(1, l:out)
+  call winrestview(l:view)
+  return 1
+endfunction
+
+" 原本是單行（compact）的 JSON：打開時展開成多行，存檔時壓回一行
+function! s:JsonExpandOnRead() abort
+  if line('$') == 1 && getline(1) !=# '' && s:JsonJq('.')
+    let b:json_compact = 1
+    " 由本機制負責排版，關掉 ALE 的存檔排版避免互相打架
+    let b:ale_fix_on_save = 0
+    setlocal nomodified
+  endif
+endfunction
+
 augroup vimrc-json
   autocmd!
-  autocmd FileType json let b:ale_fix_on_save = 1
+  " compact 檔（b:json_compact）不開 ALE 存檔排版，不論 FileType 與 BufReadPost 誰先執行
+  autocmd FileType json if !get(b:, 'json_compact', 0) | let b:ale_fix_on_save = 1 | endif
   autocmd FileType json setlocal expandtab shiftwidth=2 tabstop=2 softtabstop=2
+  autocmd BufReadPost *.json call s:JsonExpandOnRead()
+  " 存檔前壓成一行；JSON 無效時 s:JsonJq 不會動 buffer，照原樣寫入
+  autocmd BufWritePre *.json if get(b:, 'json_compact', 0) | call s:JsonJq('-c .') | endif
+  " 存檔後展開回來，並標記為未修改
+  autocmd BufWritePost *.json if get(b:, 'json_compact', 0) | call s:JsonJq('.') | setlocal nomodified | endif
 augroup END
 
 
