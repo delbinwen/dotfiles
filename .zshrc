@@ -304,3 +304,6 @@ gcp-status() {
 
 test -e "${HOME}/.iterm2_shell_integration.zsh" && source "${HOME}/.iterm2_shell_integration.zsh"
 export PATH="/Library/TeX/texbin:$PATH"
+
+# Herdr Core was started with NO_COLOR=1 / FORCE_COLOR=0, which turns off colors in Claude Code and other CLIs.
+unset NO_COLOR FORCE_COLOR
